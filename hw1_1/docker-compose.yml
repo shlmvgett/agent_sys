@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: secrets
+      POSTGRES_PASSWORD: secrets
+      POSTGRES_DB: secrets_scan
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secrets -d secrets_scan"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://secrets:secrets@db:5432/secrets_scan
+      PERSIST_SCANS: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pg_data:
